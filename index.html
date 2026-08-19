@@ -43,6 +43,13 @@
     padding: 20px;
     transition: background 0.3s ease, color 0.3s ease;
   }
+  .page {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
   .card {
     position: relative;
     background: var(--card-bg);
@@ -179,22 +186,123 @@
     font-weight: 700;
     color: #fff;
   }
+
+  .contact-card {
+    margin-top: 24px;
+    text-align: left;
+  }
+  .contact-card h2 {
+    font-size: 16px;
+    margin: 0 0 4px;
+  }
+  .contact-card .contact-sub {
+    color: var(--text-sub);
+    font-size: 13px;
+    margin: 0 0 18px;
+  }
+  .contact-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .contact-form label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+    display: block;
+  }
+  .contact-form input,
+  .contact-form textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--toggle-border);
+    background: var(--history-item-bg);
+    color: var(--text-main);
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.2s ease, background 0.3s ease, color 0.3s ease;
+  }
+  .contact-form input:focus,
+  .contact-form textarea:focus {
+    outline: none;
+    border-color: #fbc400;
+  }
+  .contact-form textarea {
+    resize: vertical;
+    min-height: 90px;
+  }
+  .contact-form input[name="_gotcha"] {
+    display: none;
+  }
+  button#contactSubmit {
+    background: #fbc400;
+    color: #1e293b;
+    border: none;
+    padding: 12px 28px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+    align-self: flex-start;
+  }
+  button#contactSubmit:hover { background: #ffd84d; }
+  button#contactSubmit:active { transform: scale(0.96); }
+  button#contactSubmit:disabled {
+    background: #475569;
+    color: #94a3b8;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .contact-status {
+    font-size: 13px;
+    margin-top: 4px;
+    min-height: 18px;
+  }
+  .contact-status.success { color: #4ade80; }
+  .contact-status.error { color: #f87171; }
 </style>
 </head>
 <body>
-  <div class="card">
-    <button class="theme-toggle" id="themeToggle" aria-label="테마 전환" title="다크/화이트 모드 전환">🌙</button>
+  <div class="page">
+    <div class="card">
+      <button class="theme-toggle" id="themeToggle" aria-label="테마 전환" title="다크/화이트 모드 전환">🌙</button>
 
-    <h1>🎱 로또 번호 추첨</h1>
-    <p class="subtitle">버튼을 눌러 행운의 번호 6개를 뽑아보세요</p>
+      <h1>🎱 로또 번호 추첨</h1>
+      <p class="subtitle">버튼을 눌러 행운의 번호 6개를 뽑아보세요</p>
 
-    <div class="balls" id="balls"></div>
+      <div class="balls" id="balls"></div>
 
-    <button id="drawBtn">번호 추첨하기</button>
+      <button id="drawBtn">번호 추첨하기</button>
 
-    <div class="history" id="history" style="display:none;">
-      <h2>지난 추첨 기록</h2>
-      <ul id="historyList"></ul>
+      <div class="history" id="history" style="display:none;">
+        <h2>지난 추첨 기록</h2>
+        <ul id="historyList"></ul>
+      </div>
+    </div>
+
+    <div class="card contact-card">
+      <h2>🤝 제휴문의</h2>
+      <p class="contact-sub">제휴 및 협업 문의는 아래 양식으로 남겨주세요.</p>
+      <form class="contact-form" id="contactForm">
+        <div>
+          <label for="contactName">이름</label>
+          <input type="text" id="contactName" name="name" required>
+        </div>
+        <div>
+          <label for="contactEmail">이메일</label>
+          <input type="email" id="contactEmail" name="email" required>
+        </div>
+        <div>
+          <label for="contactMessage">문의 내용</label>
+          <textarea id="contactMessage" name="message" required></textarea>
+        </div>
+        <input type="text" name="_gotcha" tabindex="-1" autocomplete="off">
+        <button type="submit" id="contactSubmit">문의 보내기</button>
+        <p class="contact-status" id="contactStatus"></p>
+      </form>
     </div>
   </div>
 
@@ -274,6 +382,39 @@
     renderBalls(numbers);
     addHistory(numbers);
     setTimeout(() => { drawBtn.disabled = false; }, 6 * 120 + 500);
+  });
+
+  const contactForm = document.getElementById('contactForm');
+  const contactSubmit = document.getElementById('contactSubmit');
+  const contactStatus = document.getElementById('contactStatus');
+
+  contactForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    contactSubmit.disabled = true;
+    contactStatus.textContent = '전송 중...';
+    contactStatus.className = 'contact-status';
+
+    try {
+      const response = await fetch('https://formspree.io/f/xjybpqkl', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body: new FormData(contactForm)
+      });
+
+      if (response.ok) {
+        contactStatus.textContent = '문의가 전송되었습니다. 감사합니다!';
+        contactStatus.className = 'contact-status success';
+        contactForm.reset();
+      } else {
+        contactStatus.textContent = '전송에 실패했습니다. 잠시 후 다시 시도해주세요.';
+        contactStatus.className = 'contact-status error';
+      }
+    } catch (err) {
+      contactStatus.textContent = '네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+      contactStatus.className = 'contact-status error';
+    } finally {
+      contactSubmit.disabled = false;
+    }
   });
 </script>
 </body>
